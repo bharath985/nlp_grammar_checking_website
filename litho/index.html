@@ -1,0 +1,2836 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23120f0b'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23d9b892'/%3E%3C/svg%3E"
+  />
+  <title>TextTrio — NLP Writing Studio</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/index.js",
+        "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/ScrollTrigger.js",
+        "gsap/ScrollSmoother": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/ScrollSmoother.js",
+        "gsap/SplitText": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/SplitText.js"
+      }
+    }
+  </script>
+  <style>
+    @font-face {
+      font-family: "Oswald Variable";
+      src: url("https://cdn.jsdelivr.net/fontsource/fonts/oswald:vf@latest/latin-wght-normal.woff2") format("woff2-variations");
+      font-weight: 200 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Montserrat Variable";
+      src: url("https://cdn.jsdelivr.net/fontsource/fonts/montserrat:vf@latest/latin-wght-normal.woff2") format("woff2-variations");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #120f0b;
+      --head: #0c0a07;
+      --text: #f4ece2;
+      --muted: #b9a993;
+      --copy: #d9ccb9;
+      --sand: #d9b892;
+      --terracotta: #c47a52;
+      --card: rgba(18, 15, 11, 0.8);
+      --card-inner: rgba(12, 10, 7, 0.72);
+      --border: rgba(244, 236, 226, 0.16);
+      --border-strong: rgba(217, 184, 146, 0.4);
+      --input-bg: rgba(12, 10, 7, 0.82);
+    }
+
+    html.light-mode {
+      --bg: #f5efe6;
+      --head: rgba(245, 239, 230, 0.94);
+      --text: #1c1611;
+      --muted: #665848;
+      --copy: #3f3429;
+      --sand: #b87c44;
+      --terracotta: #a9562e;
+      --card: rgba(255, 252, 247, 0.86);
+      --card-inner: rgba(245, 239, 230, 0.85);
+      --border: rgba(28, 22, 17, 0.14);
+      --border-strong: rgba(169, 86, 46, 0.45);
+      --input-bg: rgba(255, 255, 255, 0.92);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border: 0 solid;
+    }
+    ul { list-style: none; }
+    a { color: inherit; text-decoration: none; cursor: none; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Montserrat Variable", "Montserrat", sans-serif;
+      line-height: 1.5;
+      cursor: none;
+      overflow-x: hidden;
+    }
+
+    textarea, input, button, select {
+      font-family: inherit;
+      color: inherit;
+    }
+    textarea, input {
+      cursor: text;
+    }
+    button {
+      cursor: pointer;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: -1;
+      display: block;
+      pointer-events: none;
+    }
+
+    .container {
+      width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 1rem;
+      padding-right: 1rem;
+    }
+    @media (min-width: 640px) { .container { max-width: 640px; } }
+    @media (min-width: 768px) { .container { max-width: 768px; } }
+    @media (min-width: 1024px) { .container { max-width: 1024px; } }
+    @media (min-width: 1280px) { .container { max-width: 1280px; } }
+    @media (min-width: 1536px) { .container { max-width: 1536px; } }
+
+    .text-outline {
+      color: transparent;
+      -webkit-text-stroke: 1px var(--text);
+    }
+    @media (min-width: 1024px) {
+      .text-outline { -webkit-text-stroke: 2px var(--text); }
+    }
+
+    .title {
+      font-family: "Oswald Variable", "Oswald", sans-serif;
+      font-weight: 600;
+      line-height: 1em;
+      color: var(--text);
+      margin-bottom: 1rem;
+      font-size: 50px;
+    }
+    @media (min-width: 768px) { .title { font-size: 84px; } }
+    @media (min-width: 1280px) { .title { font-size: 104px; } }
+
+    .subtitle {
+      font-family: "Montserrat Variable", "Montserrat", sans-serif;
+      font-weight: 200;
+      font-size: 1.25rem;
+      line-height: 1.3;
+      color: var(--copy);
+    }
+    .subtitle strong {
+      font-weight: 600;
+      color: var(--text);
+    }
+    @media (min-width: 1024px) {
+      .subtitle { font-size: 1.5rem; }
+    }
+
+    /* Header */
+    #main-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 40;
+      background: var(--head);
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      padding: 0.75rem 0;
+      opacity: 0;
+    }
+    #main-header nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 1rem;
+      width: 100%;
+      gap: 1rem;
+    }
+    .logo {
+      font-family: "Montserrat Variable", "Montserrat", sans-serif;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.14em;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      gap: 0.08em;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    @media (min-width: 640px) { .logo { font-size: 22px; } }
+    .logo i {
+      display: inline-block;
+      width: 0.82em;
+      height: 0.82em;
+      border-radius: 50%;
+      background: var(--text);
+      margin-right: 0.14em;
+    }
+
+    .nav-list {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      font-size: 14px;
+      font-weight: 400;
+    }
+    @media (min-width: 768px) {
+      .nav-list { gap: 1.5rem; font-size: 16px; }
+    }
+    .nav-link-desktop {
+      display: none;
+    }
+    @media (min-width: 768px) {
+      .nav-link-desktop { display: inline-flex; align-items: center; min-height: 28px; }
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--copy);
+      cursor: pointer;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+    .status-dot.online {
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.65);
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--text);
+      font-size: 14px;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .theme-btn:hover {
+      border-color: var(--sand);
+    }
+
+    .has-dropdown { position: relative; }
+    .burger {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: none;
+    }
+    .burger svg { width: 24px; height: 24px; display: block; }
+
+    .dropdown {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      width: max-content;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+      padding-top: 1.5rem;
+      padding-left: 1.5rem;
+      padding-bottom: 1rem;
+      opacity: 0;
+      visibility: hidden;
+    }
+    .dropdown li {
+      transition: padding-right 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .dropdown li:not(.close):hover { padding-right: 1rem; }
+    .dropdown li a { display: block; padding: 0.8rem 0; }
+    .dropdown li.close {
+      display: none;
+      margin-top: 2rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    @media (max-width: 1023px) {
+      .dropdown {
+        position: fixed;
+        top: 100%;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 100vh;
+        padding-right: 1rem;
+        background: rgba(12, 10, 7, 0);
+      }
+      .dropdown li.close { display: block; }
+    }
+
+    /* Loader */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Montserrat Variable", "Montserrat", sans-serif;
+      font-weight: 200;
+      font-size: 20px;
+      letter-spacing: 4px;
+      color: var(--text);
+      pointer-events: none;
+    }
+    #loader h3 {
+      font-weight: 200;
+      font-size: 20px;
+      margin-right: 0.5rem;
+    }
+
+    /* Cursor dot */
+    #cursor {
+      position: fixed;
+      top: -40px;
+      left: -40px;
+      width: 16px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #ffffff;
+      z-index: 100;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      mix-blend-mode: difference;
+      display: none;
+    }
+    @media (min-width: 1024px) { #cursor { display: block; } }
+    @media (max-width: 1023px) {
+      body, a, .burger { cursor: auto; }
+    }
+
+    #content { opacity: 0; }
+
+    /* Hero */
+    #home {
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-end;
+      padding: 5.5rem 0 3.5rem;
+    }
+    #home .container {
+      max-width: none;
+      padding: 0 1rem;
+    }
+    #main-title {
+      font-family: "Oswald Variable", "Oswald", sans-serif;
+      font-weight: 700;
+      white-space: nowrap;
+      line-height: 0.9;
+      margin-bottom: 0.12em;
+      letter-spacing: 0.005em;
+      font-size: var(--fit, 100px);
+      opacity: 0;
+    }
+    #main-description {
+      max-width: 600px;
+      font-size: 1.15rem;
+      line-height: 1.38;
+      opacity: 0;
+    }
+    .hero-actions {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    @media (min-width: 1024px) {
+      #home { padding: 0 0 8vh; margin-bottom: 24vh; }
+      #main-description { font-size: 1.45rem; }
+    }
+    @media (min-width: 1920px) {
+      #main-description { font-size: 1.9rem; max-width: 760px; }
+    }
+
+    /* Section spacing */
+    .studio-section {
+      padding: 5.5rem 0;
+      position: relative;
+      scroll-margin-top: 84px;
+    }
+    #summarizer, #similarity {
+      scroll-margin-top: 84px;
+    }
+    @media (min-width: 1024px) {
+      .studio-section { padding: 7rem 0; }
+    }
+
+    /* Craft & Marquee */
+    #craft {
+      min-height: 100vh;
+      padding: 6rem 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    @media (min-width: 1024px) {
+      #craft { padding: 7rem 0; margin-bottom: 18vh; }
+    }
+    .ov { overflow: hidden; width: 100%; }
+    .strip { display: flex; white-space: nowrap; width: max-content; }
+    .marquee {
+      font-family: "Oswald Variable", "Oswald", sans-serif;
+      font-weight: 600;
+      line-height: 1.05;
+      font-size: 60px;
+      margin-bottom: 6rem;
+    }
+    .marquee span { display: inline-block; margin-right: 2rem; }
+    @media (min-width: 768px) {
+      .marquee { font-size: 100px; }
+      .marquee span { margin-right: 2.5rem; }
+    }
+    @media (min-width: 1280px) {
+      .marquee { font-size: 140px; margin-bottom: 10rem; }
+      .marquee span { margin-right: 5rem; }
+    }
+
+    .cols {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+      margin-bottom: 4.5rem;
+    }
+    @media (min-width: 768px) {
+      .cols { grid-template-columns: repeat(2, 1fr); gap: 3rem 5rem; }
+    }
+    @media (min-width: 1024px) {
+      .cols { grid-template-columns: repeat(4, 1fr); }
+    }
+    .cols h3 {
+      font-family: "Oswald Variable", "Oswald", sans-serif;
+      font-weight: 600;
+      font-size: 2rem;
+      line-height: 1.2;
+      color: var(--text);
+      border-bottom: 1px solid var(--text);
+      padding-bottom: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .cols li {
+      position: relative;
+      z-index: 10;
+      padding: 0.3rem 0;
+      font-size: 1.05rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+    .cols li:before {
+      content: "";
+      position: absolute;
+      left: -0.5rem;
+      right: -0.5rem;
+      bottom: 0.3rem;
+      top: 100%;
+      background: #ffffff;
+      transition: all 0.7s cubic-bezier(0, 0, 0.2, 1);
+      z-index: 0;
+    }
+    .cols li:hover:before { top: 0; }
+    .cols li > div {
+      position: relative;
+      z-index: 1;
+      mix-blend-mode: difference;
+    }
+
+    /* Guild */
+    #guild {
+      min-height: 100vh;
+      padding: 5rem 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    @media (min-width: 1024px) { #guild { padding: 8rem 0; } }
+    .guild-copy {
+      max-width: 460px;
+      margin-left: auto;
+      margin-right: auto;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .guild-copy .subtitle { font-size: 1.15rem; line-height: 1.3; }
+
+    .strip-row {
+      font-family: "Oswald Variable", "Oswald", sans-serif;
+      font-weight: 600;
+      line-height: 1em;
+      font-size: 48px;
+      margin-top: 2.25rem;
+    }
+    .strip-row.first { margin-top: 4rem; }
+    @media (min-width: 1024px) {
+      .strip-row { font-size: 80px; }
+      .strip-row.first { margin-top: 6rem; }
+    }
+    @media (min-width: 1536px) { .strip-row { font-size: 92px; } }
+    .member { display: inline-flex; align-items: flex-start; margin-right: 2rem; }
+    .member:after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text);
+      margin: 0.5em 0 0 2rem;
+      flex: none;
+    }
+    @media (min-width: 768px) { .member { margin-right: 2.5rem; } .member:after { margin-left: 2.5rem; } }
+    @media (min-width: 1024px) { .member { margin-right: 3rem; } .member:after { margin-left: 3rem; } }
+    .who { display: flex; flex-direction: column; align-items: center; }
+    .who .role {
+      font-family: "Montserrat Variable", "Montserrat", sans-serif;
+      font-weight: 400;
+      font-size: 0.95rem;
+      margin-top: 0.6rem;
+      color: var(--muted);
+    }
+    .who a.in {
+      font-family: "Montserrat Variable", "Montserrat", sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+      padding: 0.25rem 0.4rem;
+      min-height: 24px;
+      display: inline-flex;
+      align-items: center;
+    }
+    @media (min-width: 1024px) { .who .role, .who a.in { font-size: 1rem; } }
+
+    /* Interactive NLP Studio Cards */
+    .studio-header {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (min-width: 768px) {
+      .studio-header {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+    }
+    .module-kicker {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--sand);
+      margin-bottom: 0.4rem;
+    }
+    .module-heading {
+      font-family: "Oswald Variable", "Oswald", sans-serif;
+      font-weight: 600;
+      font-size: 2.25rem;
+      line-height: 1.05;
+      color: var(--text);
+    }
+    @media (min-width: 768px) { .module-heading { font-size: 3rem; } }
+    .module-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+
+    .glass-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.25rem;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    }
+    @media (min-width: 640px) { .glass-card { padding: 1.5rem; } }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 0.6rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--text);
+      transition: all 0.18s ease;
+    }
+    .btn:hover:not(:disabled) {
+      border-color: var(--sand);
+      transform: translateY(-1px);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--sand), var(--terracotta));
+      color: #120f0b;
+      border-color: transparent;
+      font-weight: 700;
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+      border-color: transparent;
+    }
+    .btn-success {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+    }
+    html.light-mode .btn-success {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      padding: 0.2rem;
+      border-radius: 0.65rem;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      gap: 0.2rem;
+    }
+    .seg-btn {
+      padding: 0.4rem 0.85rem;
+      border-radius: 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: transparent;
+      transition: all 0.18s ease;
+    }
+    .seg-btn.active {
+      background: var(--sand);
+      color: #120f0b;
+    }
+
+    .grid-grammar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+    @media (min-width: 1024px) {
+      .grid-grammar { grid-template-columns: 7fr 5fr; }
+    }
+    .grid-two {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+    @media (min-width: 1024px) {
+      .grid-two { grid-template-columns: 1fr 1fr; }
+    }
+    .grid-sim-results {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+      margin-top: 1.25rem;
+    }
+    @media (min-width: 1024px) {
+      .grid-sim-results { grid-template-columns: 4fr 8fr; }
+    }
+
+    .field-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .field-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .char-count {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .char-count.over {
+      color: #fb7185;
+      font-weight: 600;
+    }
+
+    .editor-box {
+      width: 100%;
+      min-height: 190px;
+      resize: vertical;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      padding: 0.95rem 1rem;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .editor-box:focus {
+      border-color: var(--sand);
+    }
+    .editor-box::placeholder {
+      color: var(--muted);
+      opacity: 0.75;
+    }
+
+    .error-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      background: rgba(136, 19, 55, 0.28);
+      color: #fecdd3;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    html.light-mode .error-banner {
+      background: #fff1f2;
+      color: #9f1239;
+    }
+    .error-banner.hidden { display: none; }
+
+    .empty-state, .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 210px;
+      padding: 2rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px dashed var(--border-strong);
+      background: var(--card-inner);
+    }
+    .empty-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 0.6rem;
+    }
+    .empty-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      max-width: 320px;
+      margin-top: 0.3rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(217, 184, 146, 0.25);
+      border-top-color: var(--sand);
+      animation: spin 0.75s linear infinite;
+      display: inline-block;
+    }
+    .btn-primary .spinner {
+      width: 15px;
+      height: 15px;
+      border-color: rgba(18, 15, 11, 0.25);
+      border-top-color: #120f0b;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .highlight-box {
+      min-height: 110px;
+      white-space: pre-wrap;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      padding: 1rem;
+      font-size: 0.92rem;
+      line-height: 1.75;
+      color: var(--text);
+    }
+    .hl-token {
+      display: inline;
+      padding: 0.1rem 0.25rem;
+      border-radius: 0.25rem;
+      margin: 0 1px;
+      background: rgba(196, 122, 82, 0.25);
+      border-bottom: 2px solid var(--terracotta);
+      color: var(--text);
+      font-size: inherit;
+      line-height: inherit;
+    }
+    .hl-token.active {
+      outline: 2px solid var(--sand);
+    }
+
+    .issues-scroll {
+      max-height: 460px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding-right: 0.25rem;
+    }
+    .issue-card {
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      padding: 0.9rem;
+      transition: border-color 0.2s;
+    }
+    .issue-card.active {
+      border-color: var(--sand);
+    }
+    .issue-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .issue-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(196, 122, 82, 0.22);
+      border: 1px solid rgba(196, 122, 82, 0.5);
+      color: var(--sand);
+    }
+    .issue-snippet {
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: #fda4af;
+      margin-top: 0.5rem;
+    }
+    html.light-mode .issue-snippet { color: #be123c; }
+    .issue-msg {
+      font-size: 0.85rem;
+      color: var(--copy);
+      margin-top: 0.3rem;
+    }
+    .issue-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border);
+    }
+    .sugg-pill {
+      font-size: 0.76rem;
+      padding: 0.22rem 0.55rem;
+      border-radius: 0.4rem;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+    }
+    .sugg-pill.selected {
+      border-color: var(--sand);
+      background: rgba(217, 184, 146, 0.2);
+      color: var(--sand);
+      font-weight: 600;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+    @media (min-width: 640px) {
+      .stats-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+      .stats-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+    .stat-box {
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      padding: 0.75rem 0.9rem;
+    }
+    .stat-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .stat-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 0.15rem;
+      word-break: break-word;
+    }
+
+    .summary-output {
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      padding: 1rem;
+      font-size: 0.92rem;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      text-align: center;
+    }
+    .gauge-box {
+      position: relative;
+      width: 144px;
+      height: 144px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gauge-box svg {
+      width: 144px;
+      height: 144px;
+      transform: rotate(-90deg);
+    }
+    .gauge-center {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .gauge-pct {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .gauge-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .verdict-pill {
+      margin-top: 0.9rem;
+      padding: 0.28rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: rgba(217, 184, 146, 0.16);
+      color: var(--sand);
+    }
+
+    .metric-row {
+      margin-bottom: 1rem;
+    }
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-bottom: 0.35rem;
+    }
+    .metric-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(244, 236, 226, 0.1);
+      overflow: hidden;
+    }
+    html.light-mode .metric-track { background: rgba(28, 22, 17, 0.1); }
+    .metric-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--terracotta), var(--sand));
+      transition: width 0.4s ease;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.5rem;
+    }
+    .chip {
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      border: 1px solid var(--border-strong);
+      background: rgba(217, 184, 146, 0.14);
+      color: var(--sand);
+    }
+
+    #end { height: 22vh; }
+  </style>
+</head>
+<body>
+  <header id="main-header">
+    <nav>
+      <a href="#home" data-cursor="400" class="logo" aria-label="TextTrio home">TEXTTRI<i></i></a>
+      <ul class="nav-list">
+        <li><a href="#grammar" class="nav-link-desktop" data-cursor="100">Grammar</a></li>
+        <li><a href="#summarizer" class="nav-link-desktop" data-cursor="100">Summarizer</a></li>
+        <li><a href="#similarity" class="nav-link-desktop" data-cursor="100">Similarity</a></li>
+        <li>
+          <button type="button" id="health-btn" class="status-pill" title="Check backend status">
+            <span id="health-dot" class="status-dot"></span>
+            <span id="health-text">Checking...</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle light or dark mode" title="Toggle theme">
+            ☀
+          </button>
+        </li>
+        <li class="has-dropdown">
+          <span class="burger" data-cursor="100" aria-label="Menu" role="button" tabindex="0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M3 6h18M3 12h18M3 18h18" />
+            </svg>
+          </span>
+          <ul class="dropdown">
+            <li><a href="#home" data-cursor="100">Home</a></li>
+            <li><a href="#grammar" data-cursor="100">Grammar</a></li>
+            <li><a href="#summarizer" data-cursor="100">Summarizer</a></li>
+            <li><a href="#similarity" data-cursor="100">Similarity</a></li>
+            <li><a href="#craft" data-cursor="100">Capabilities</a></li>
+            <li><a href="#guild" data-cursor="100">Pipeline</a></li>
+            <li class="close"><span>close</span></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <div id="loader">
+    <h3>TEXTTRIO</h3><span id="counter">0</span><span>%</span>
+  </div>
+
+  <div id="cursor"></div>
+
+  <div id="smooth-wrapper">
+    <div id="smooth-content">
+      <main id="content">
+        <!-- Section 1: Hero -->
+        <section id="home">
+          <div class="container">
+            <h1 id="main-title" class="title">WRITE <span class="text-outline">WITH</span> CLARITY</h1>
+            <p id="main-description" class="subtitle">
+              <strong>TextTrio</strong> unites <strong>grammar correction</strong>, <strong>TextRank summarization</strong>, and <strong>similarity scoring</strong> — engineered to run smoothly on any standard CPU laptop.
+            </p>
+            <div class="hero-actions">
+              <a href="#grammar" class="btn btn-primary" data-cursor="100">Grammar Checker</a>
+              <a href="#summarizer" class="btn" data-cursor="100">Text Summarizer</a>
+              <a href="#similarity" class="btn" data-cursor="100">Text Similarity</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Module 1: Grammar Checker -->
+        <section id="grammar" class="studio-section">
+          <div class="container">
+            <div class="studio-header">
+              <div>
+                <div class="module-kicker">Module 01 / LanguageTool</div>
+                <h2 class="module-heading">GRAMMAR <span class="text-outline">CHECKER</span></h2>
+                <p class="module-sub">Highlight spelling, grammar, and punctuation issues with one-click fixes.</p>
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <div class="toolbar">
+                <span class="char-count" id="grammar-counts">0 words • 0 / 50,000 chars</span>
+                <div class="btn-group">
+                  <button type="button" class="btn" id="grammar-sample">Load sample text</button>
+                  <button type="button" class="btn" id="grammar-clear">Clear</button>
+                  <button type="button" class="btn" id="grammar-copy-top">Copy</button>
+                  <button type="button" class="btn btn-primary" id="grammar-run">Check Grammar</button>
+                </div>
+              </div>
+
+              <div id="grammar-error" class="error-banner hidden" role="alert">
+                <span id="grammar-error-msg"></span>
+                <button type="button" class="btn" id="grammar-retry">Retry</button>
+              </div>
+
+              <div class="grid-grammar">
+                <div style="display:flex;flex-direction:column;gap:1rem;">
+                  <div>
+                    <div class="field-header">
+                      <span class="field-title">Editor</span>
+                    </div>
+                    <textarea
+                      id="grammar-input"
+                      class="editor-box"
+                      rows="8"
+                      placeholder='Type or paste your text here, or click "Load sample text"...'
+                    ></textarea>
+                  </div>
+
+                  <div id="grammar-highlight-wrap" style="display:none;">
+                    <div class="field-header">
+                      <span class="field-title">Errors Highlighted in Text</span>
+                      <span class="char-count">Click any highlight to focus</span>
+                    </div>
+                    <div id="grammar-highlights" class="highlight-box"></div>
+                  </div>
+
+                  <div id="grammar-stats" class="stats-grid cols-3" style="display:none;">
+                    <div class="stat-box">
+                      <div class="stat-label">Issues Found</div>
+                      <div class="stat-val" id="g-stat-issues">0</div>
+                    </div>
+                    <div class="stat-box">
+                      <div class="stat-label">Words</div>
+                      <div class="stat-val" id="g-stat-words">0</div>
+                    </div>
+                    <div class="stat-box">
+                      <div class="stat-label">Engine</div>
+                      <div class="stat-val" id="g-stat-engine" style="font-size:0.85rem;">-</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="field-header">
+                    <span class="field-title" id="grammar-issues-title">Issues &amp; Suggested Fixes</span>
+                    <div class="btn-group" id="grammar-bulk-actions" style="display:none;">
+                      <button type="button" class="btn" id="grammar-copy-fixed">Copy</button>
+                      <button type="button" class="btn btn-success" id="grammar-fix-all">Fix All</button>
+                    </div>
+                  </div>
+                  <div id="grammar-issues-panel"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Capabilities & Dome + Module 2: Summarizer -->
+        <section id="craft">
+          <div class="ov">
+            <h3 class="marquee strip" data-duration="30">
+              <span class="text-outline">TextTrio NLP</span><span>TextTrio NLP</span>
+            </h3>
+          </div>
+          <div class="container">
+            <div class="cols">
+              <div class="words-splitted" data-amount="1">
+                <h3>Grammar</h3>
+                <ul>
+                  <li><div>LanguageTool Rules</div></li>
+                  <li><div>Spelling &amp; Typos</div></li>
+                  <li><div>One-Click Fixes</div></li>
+                </ul>
+              </div>
+              <div class="words-splitted" data-amount="1">
+                <h3>Summarizer</h3>
+                <ul>
+                  <li><div>Sumy TextRank</div></li>
+                  <li><div>Short, Medium &amp; Long</div></li>
+                  <li><div>Compression Metrics</div></li>
+                </ul>
+              </div>
+              <div class="words-splitted" data-amount="1">
+                <h3>Similarity</h3>
+                <ul>
+                  <li><div>TF-IDF Cosine</div></li>
+                  <li><div>Jaccard Overlap</div></li>
+                  <li><div>Common Word Chips</div></li>
+                </ul>
+              </div>
+              <div class="words-splitted" data-amount="1">
+                <h3>Architecture</h3>
+                <ul>
+                  <li><div>Python FastAPI</div></li>
+                  <li><div>CPU-Only Execution</div></li>
+                  <li><div>Zero GPU Required</div></li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Module 2: Text Summarizer -->
+            <div id="summarizer" style="padding-top: 5.5rem;">
+              <div class="studio-header">
+                <div>
+                  <div class="module-kicker">Module 02 / Sumy TextRank</div>
+                  <h2 class="module-heading">TEXT <span class="text-outline">SUMMARIZER</span></h2>
+                  <p class="module-sub">Distill articles into Short, Medium, or Long extractive summaries.</p>
+                </div>
+              </div>
+
+              <div class="glass-card">
+                <div class="toolbar">
+                  <div class="seg-control" role="group" aria-label="Summary length">
+                    <button type="button" class="seg-btn" data-length="short">Short</button>
+                    <button type="button" class="seg-btn active" data-length="medium">Medium</button>
+                    <button type="button" class="seg-btn" data-length="long">Long</button>
+                  </div>
+                  <div class="btn-group">
+                    <button type="button" class="btn" id="sum-sample">Load sample text</button>
+                    <button type="button" class="btn" id="sum-clear">Clear</button>
+                    <button type="button" class="btn btn-primary" id="sum-run">Summarize</button>
+                  </div>
+                </div>
+
+                <div id="sum-error" class="error-banner hidden" role="alert">
+                  <span id="sum-error-msg"></span>
+                  <button type="button" class="btn" id="sum-retry">Retry</button>
+                </div>
+
+                <div class="grid-two">
+                  <div>
+                    <div class="field-header">
+                      <span class="field-title">Source Document</span>
+                      <span class="char-count" id="sum-counts">0 words • 0 / 50,000 chars</span>
+                    </div>
+                    <textarea
+                      id="sum-input"
+                      class="editor-box"
+                      rows="10"
+                      placeholder='Paste an article or report here, or click "Load sample text"...'
+                    ></textarea>
+                  </div>
+
+                  <div>
+                    <div class="field-header">
+                      <span class="field-title">TextRank Summary</span>
+                      <button type="button" class="btn" id="sum-copy" disabled>Copy</button>
+                    </div>
+                    <div id="sum-output-panel"></div>
+                    <div id="sum-stats" class="stats-grid cols-4" style="display:none;">
+                      <div class="stat-box">
+                        <div class="stat-label">Original Words</div>
+                        <div class="stat-val" id="s-stat-orig">0</div>
+                      </div>
+                      <div class="stat-box">
+                        <div class="stat-label">Summary Words</div>
+                        <div class="stat-val" id="s-stat-sum">0</div>
+                      </div>
+                      <div class="stat-box">
+                        <div class="stat-label">Ratio</div>
+                        <div class="stat-val" id="s-stat-ratio">0</div>
+                      </div>
+                      <div class="stat-box">
+                        <div class="stat-label">Reduced</div>
+                        <div class="stat-val" id="s-stat-red">0%</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Pipeline & Column + Module 3: Similarity -->
+        <section id="guild">
+          <div class="container">
+            <div class="guild-copy words-splitted" data-amount="3">
+              <h2 class="title">CPU<br><span class="text-outline">POWERED</span><br>NLP</h2>
+              <p class="subtitle">
+                Built with <strong>LanguageTool</strong>, <strong>Sumy TextRank</strong>, and <strong>scikit-learn</strong> to check grammar, condense articles, and compare documents with <strong>zero GPU</strong>.
+              </p>
+            </div>
+
+            <!-- Module 3: Text Similarity Checker -->
+            <div id="similarity" style="margin-top: 4rem; padding-top: 5.5rem;">
+              <div class="studio-header">
+                <div>
+                  <div class="module-kicker">Module 03 / TF-IDF &amp; Jaccard</div>
+                  <h2 class="module-heading">TEXT <span class="text-outline">SIMILARITY</span></h2>
+                  <p class="module-sub">Compare two texts with cosine similarity, Jaccard overlap, and shared keywords.</p>
+                </div>
+              </div>
+
+              <div class="glass-card">
+                <div class="toolbar">
+                  <span class="char-count">Pairwise Lexical Comparison</span>
+                  <div class="btn-group">
+                    <button type="button" class="btn" id="sim-sample">Load sample text</button>
+                    <button type="button" class="btn" id="sim-swap">Swap</button>
+                    <button type="button" class="btn" id="sim-clear">Clear</button>
+                    <button type="button" class="btn btn-primary" id="sim-run">Compare</button>
+                  </div>
+                </div>
+
+                <div id="sim-error" class="error-banner hidden" role="alert">
+                  <span id="sim-error-msg"></span>
+                  <button type="button" class="btn" id="sim-retry">Retry</button>
+                </div>
+
+                <div class="grid-two">
+                  <div>
+                    <div class="field-header">
+                      <span class="field-title">Text 1</span>
+                      <span class="char-count" id="sim-count-1">0 / 50,000 chars</span>
+                    </div>
+                    <textarea id="sim-input-1" class="editor-box" rows="7" placeholder="Paste first text here..."></textarea>
+                  </div>
+                  <div>
+                    <div class="field-header">
+                      <span class="field-title">Text 2</span>
+                      <span class="char-count" id="sim-count-2">0 / 50,000 chars</span>
+                    </div>
+                    <textarea id="sim-input-2" class="editor-box" rows="7" placeholder="Paste second text here..."></textarea>
+                  </div>
+                </div>
+
+                <div id="sim-output-panel" style="margin-top:1.25rem;"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="ov">
+          <h3 class="strip-row strip first" data-duration="32">
+            <span class="member"><span class="who"><span class="name">Grammar</span><span class="role">LanguageTool Rules</span><a href="#grammar" class="in" data-cursor="60">→</a></span></span>
+            <span class="member"><span class="who"><span class="name text-outline">TextRank</span><span class="role">Extractive Summary</span><a href="#summarizer" class="in" data-cursor="60">→</a></span></span>
+            <span class="member"><span class="who"><span class="name">TF-IDF</span><span class="role">Cosine Vectors</span><a href="#similarity" class="in" data-cursor="60">→</a></span></span>
+            <span class="member"><span class="who"><span class="name text-outline">Jaccard</span><span class="role">Word Overlap</span><a href="#similarity" class="in" data-cursor="60">→</a></span></span>
+          </h3>
+          <h3 class="strip-row strip" data-duration="35" data-direction="reverse">
+            <span class="member"><span class="who"><span class="name">FastAPI</span><span class="role">REST Backend</span><a href="#grammar" class="in" data-cursor="60">→</a></span></span>
+            <span class="member"><span class="who"><span class="name text-outline">Pydantic</span><span class="role">Input Validation</span><a href="#grammar" class="in" data-cursor="60">→</a></span></span>
+            <span class="member"><span class="who"><span class="name">NLTK</span><span class="role">Tokenization</span><a href="#summarizer" class="in" data-cursor="60">→</a></span></span>
+            <span class="member"><span class="who"><span class="name text-outline">Sumy</span><span class="role">Sentence Graph</span><a href="#summarizer" class="in" data-cursor="60">→</a></span></span>
+          </h3>
+          <h3 class="strip-row strip" data-duration="30">
+            <span class="member"><span class="who"><span class="name">Fix All</span><span class="role">Instant Corrections</span><a href="#grammar" class="in" data-cursor="60">→</a></span></span>
+            <span class="member"><span class="who"><span class="name text-outline">Compression</span><span class="role">Short · Medium · Long</span><a href="#summarizer" class="in" data-cursor="60">→</a></span></span>
+            <span class="member"><span class="who"><span class="name">Verdict</span><span class="role">Similarity Gauge</span><a href="#similarity" class="in" data-cursor="60">→</a></span></span>
+            <span class="member"><span class="who"><span class="name text-outline">CPU-Only</span><span class="role">No GPU Needed</span><a href="#home" class="in" data-cursor="60">→</a></span></span>
+          </h3>
+        </div>
+
+        <div id="end"></div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+    import gsap from 'gsap';
+    import { ScrollTrigger } from 'gsap/ScrollTrigger';
+    import { ScrollSmoother } from 'gsap/ScrollSmoother';
+    import { SplitText } from 'gsap/SplitText';
+
+    gsap.registerPlugin(ScrollTrigger, ScrollSmoother, SplitText);
+
+    // =========================================================
+    // 1. TextTrio API Client & NLP Studio Logic
+    // =========================================================
+    const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const API_BASE = isLocalHost ? 'http://localhost:8000/api' : '/api';
+    const MAX_CHARS = 50000;
+
+    const SAMPLES = {
+      grammar:
+        'Teh team recieved a update about the the project yesterday. He go to the office early to finish the report, and i think your welcome to review it.',
+      summarizer:
+        'Natural language processing (NLP) has become essential for modern software applications, enabling machines to analyze, condense, and compare human text at scale. While large cloud models often rely on expensive GPUs, lightweight statistical and graph-based methods run effortlessly on a standard laptop CPU. Extractive summarization techniques such as TextRank construct a similarity graph across sentences and rank each sentence by centrality. Using sumy TextRank, systems select representative sentences while preserving factual wording from the source document. These CPU-friendly approaches execute quickly and consume minimal memory. As a result, writers, students, and analysts can distill long articles into concise briefs without specialized hardware.',
+      sim1:
+        'Running natural language processing tools locally on a standard laptop CPU keeps privacy high and infrastructure costs low. Extractive algorithms like TextRank and TF-IDF cosine similarity deliver fast results without needing a dedicated GPU.',
+      sim2:
+        'Local NLP pipelines on a regular laptop CPU preserve user privacy while keeping costs minimal. Graph-based TextRank and TF-IDF similarity compute accurate results quickly without any GPU hardware.'
+    };
+
+    function countWords(str) {
+      if (!str) return 0;
+      return str.match(/[A-Za-z0-9]+(?:'[A-Za-z0-9]+)?/g)?.length ?? 0;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function validateInput(str, label = 'text') {
+      if (!str || !str.trim()) {
+        return `Please enter some ${label} first, or click "Load sample text".`;
+      }
+      if (str.length > MAX_CHARS) {
+        return `Your ${label} is too long (${str.length.toLocaleString()} characters). Maximum allowed is ${MAX_CHARS.toLocaleString()} characters.`;
+      }
+      return '';
+    }
+
+    async function apiPost(path, body) {
+      let res;
+      try {
+        res = await fetch(`${API_BASE}${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+      } catch {
+        throw new Error(
+          `Cannot connect to the backend server (${API_BASE}). Please make sure the service is running.`
+        );
+      }
+      if (!res.ok) {
+        let msg = `Request failed (${res.status})`;
+        try {
+          const err = await res.json();
+          if (typeof err.detail === 'string') msg = err.detail;
+          else if (Array.isArray(err.detail) && err.detail[0]?.msg) {
+            msg = err.detail[0].msg.replace(/^Value error,\s*/i, '');
+          }
+        } catch {}
+        throw new Error(msg);
+      }
+      return res.json();
+    }
+
+    async function copyToClipboard(text, btn) {
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = orig; }, 1600);
+      } catch {}
+    }
+
+    // Backend health check
+    const healthBtn = document.getElementById('health-btn');
+    const healthDot = document.getElementById('health-dot');
+    const healthText = document.getElementById('health-text');
+
+    async function refreshHealth() {
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        if (!res.ok) throw new Error('offline');
+        await res.json();
+        healthDot.classList.add('online');
+        healthText.textContent = 'API Online';
+      } catch {
+        healthDot.classList.remove('online');
+        healthText.textContent = 'API Offline';
+      }
+    }
+    healthBtn.addEventListener('click', refreshHealth);
+    refreshHealth();
+
+    // --- Grammar Checker State & Handlers ---
+    const gInput = document.getElementById('grammar-input');
+    const gCounts = document.getElementById('grammar-counts');
+    const gError = document.getElementById('grammar-error');
+    const gErrorMsg = document.getElementById('grammar-error-msg');
+    const gHighlightWrap = document.getElementById('grammar-highlight-wrap');
+    const gHighlights = document.getElementById('grammar-highlights');
+    const gStats = document.getElementById('grammar-stats');
+    const gIssuesPanel = document.getElementById('grammar-issues-panel');
+    const gIssuesTitle = document.getElementById('grammar-issues-title');
+    const gBulkActions = document.getElementById('grammar-bulk-actions');
+    const gRunBtn = document.getElementById('grammar-run');
+
+    let gResult = null;
+    let gIgnored = new Set();
+    let gSelectedSugg = {};
+    let gActiveKey = null;
+
+    function updateGrammarCounts() {
+      const len = gInput.value.length;
+      const w = countWords(gInput.value);
+      gCounts.textContent = `${w} words • ${len.toLocaleString()} / 50,000 chars`;
+      gCounts.classList.toggle('over', len > MAX_CHARS);
+    }
+
+    function renderGrammarEmpty() {
+      gHighlightWrap.style.display = 'none';
+      gStats.style.display = 'none';
+      gBulkActions.style.display = 'none';
+      gIssuesTitle.textContent = 'Issues & Suggested Fixes';
+      gIssuesPanel.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-title">No grammar check run yet</div>
+          <div class="empty-sub">Enter text in the editor or load a sample paragraph, then click <strong>Check Grammar</strong>.</div>
+          <button type="button" class="btn" id="grammar-empty-sample">Load sample text</button>
+        </div>
+      `;
+      document.getElementById('grammar-empty-sample')?.addEventListener('click', loadGrammarSample);
+    }
+
+    function renderGrammarResult() {
+      if (!gResult) { renderGrammarEmpty(); return; }
+      const text = gInput.value;
+      const visible = (gResult.issues || []).filter((i) => !gIgnored.has(`${i.offset}-${i.length}`));
+
+      gIssuesTitle.textContent = `Issues & Suggested Fixes (${visible.length})`;
+      gBulkActions.style.display = 'flex';
+      gHighlightWrap.style.display = 'block';
+      gStats.style.display = 'grid';
+
+      document.getElementById('g-stat-issues').textContent = visible.length;
+      document.getElementById('g-stat-words').textContent = countWords(text);
+      document.getElementById('g-stat-engine').textContent = gResult.engine || 'language_tool_python';
+      document.getElementById('grammar-fix-all').disabled = visible.length === 0;
+
+      // Render highlighted text
+      const sorted = [...visible].sort((a, b) => a.offset - b.offset);
+      let html = '';
+      let cursor = 0;
+      for (const issue of sorted) {
+        const start = issue.offset;
+        const end = issue.offset + issue.length;
+        if (start < cursor || end > text.length || issue.length <= 0) continue;
+        if (start > cursor) html += escapeHtml(text.slice(cursor, start));
+        const key = `${start}-${issue.length}`;
+        const activeCls = gActiveKey === key ? 'active' : '';
+        html += `<button type="button" class="hl-token ${activeCls}" data-key="${key}" title="${escapeHtml(issue.message)}">${escapeHtml(text.slice(start, end))}</button>`;
+        cursor = end;
+      }
+      if (cursor < text.length) html += escapeHtml(text.slice(cursor));
+      gHighlights.innerHTML = html;
+
+      gHighlights.querySelectorAll('.hl-token').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          gActiveKey = btn.dataset.key;
+          renderGrammarResult();
+        });
+      });
+
+      // Render issues list
+      if (visible.length === 0) {
+        gIssuesPanel.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-title">Looking great — no issues found!</div>
+            <div class="empty-sub">Your text passed all spelling and grammar checks.</div>
+          </div>
+        `;
+      } else {
+        const list = document.createElement('div');
+        list.className = 'issues-scroll';
+
+        visible.forEach((issue) => {
+          const key = `${issue.offset}-${issue.length}`;
+          const snippet = text.slice(issue.offset, issue.offset + issue.length);
+          const chosen = gSelectedSugg[key] ?? issue.suggestions?.[0] ?? '';
+          const card = document.createElement('div');
+          card.className = `issue-card ${gActiveKey === key ? 'active' : ''}`;
+
+          card.innerHTML = `
+            <div class="issue-top">
+              <span class="issue-badge">${escapeHtml(issue.error_type || 'grammar')}</span>
+              <button type="button" class="sugg-pill" data-ignore="${key}">Ignore</button>
+            </div>
+            <div class="issue-snippet">"${escapeHtml(snippet)}"</div>
+            <div class="issue-msg">${escapeHtml(issue.message)}</div>
+          `;
+
+          if (issue.suggestions && issue.suggestions.length > 0) {
+            const actions = document.createElement('div');
+            actions.className = 'issue-actions';
+            const suggWrap = document.createElement('div');
+            suggWrap.className = 'btn-group';
+
+            issue.suggestions.forEach((rep) => {
+              const pill = document.createElement('button');
+              pill.type = 'button';
+              pill.className = `sugg-pill ${chosen === rep ? 'selected' : ''}`;
+              pill.textContent = rep;
+              pill.addEventListener('click', (e) => {
+                e.stopPropagation();
+                gSelectedSugg[key] = rep;
+                renderGrammarResult();
+              });
+              suggWrap.appendChild(pill);
+            });
+
+            const applyBtn = document.createElement('button');
+            applyBtn.type = 'button';
+            applyBtn.className = 'btn btn-success';
+            applyBtn.textContent = 'Apply fix';
+            applyBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const rep = gSelectedSugg[key] ?? issue.suggestions[0];
+              gInput.value = text.slice(0, issue.offset) + rep + text.slice(issue.offset + issue.length);
+              updateGrammarCounts();
+              runGrammarCheck();
+            });
+
+            actions.appendChild(suggWrap);
+            actions.appendChild(applyBtn);
+            card.appendChild(actions);
+          }
+
+          card.querySelector('[data-ignore]')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            gIgnored.add(key);
+            renderGrammarResult();
+          });
+
+          card.addEventListener('click', () => {
+            gActiveKey = key;
+            renderGrammarResult();
+          });
+
+          list.appendChild(card);
+        });
+
+        gIssuesPanel.innerHTML = '';
+        gIssuesPanel.appendChild(list);
+      }
+      ScrollTrigger.refresh();
+    }
+
+    async function runGrammarCheck() {
+      const err = validateInput(gInput.value, 'text');
+      if (err) {
+        gErrorMsg.textContent = err;
+        gError.classList.remove('hidden');
+        return;
+      }
+      gError.classList.add('hidden');
+      gRunBtn.disabled = true;
+      gRunBtn.innerHTML = '<span class="spinner"></span><span>Checking...</span>';
+      gIssuesPanel.innerHTML = `
+        <div class="loading-state">
+          <span class="spinner"></span>
+          <div class="empty-title">Checking grammar...</div>
+          <div class="empty-sub">Scanning spelling, agreement, and punctuation</div>
+        </div>
+      `;
+
+      try {
+        gResult = await apiPost('/grammar', { text: gInput.value });
+        gIgnored = new Set();
+        gSelectedSugg = {};
+        gActiveKey = gResult.issues?.[0] ? `${gResult.issues[0].offset}-${gResult.issues[0].length}` : null;
+        renderGrammarResult();
+      } catch (e) {
+        gErrorMsg.textContent = e.message;
+        gError.classList.remove('hidden');
+        renderGrammarEmpty();
+      } finally {
+        gRunBtn.disabled = false;
+        gRunBtn.textContent = 'Check Grammar';
+      }
+    }
+
+    function loadGrammarSample() {
+      gInput.value = SAMPLES.grammar;
+      gResult = null;
+      gIgnored = new Set();
+      gError.classList.add('hidden');
+      updateGrammarCounts();
+      renderGrammarEmpty();
+    }
+
+    gInput.addEventListener('input', () => {
+      updateGrammarCounts();
+      gError.classList.add('hidden');
+      if (gResult) { gResult = null; renderGrammarEmpty(); }
+    });
+    document.getElementById('grammar-sample').addEventListener('click', loadGrammarSample);
+    document.getElementById('grammar-clear').addEventListener('click', () => {
+      gInput.value = '';
+      gResult = null;
+      gError.classList.add('hidden');
+      updateGrammarCounts();
+      renderGrammarEmpty();
+    });
+    document.getElementById('grammar-copy-top').addEventListener('click', (e) => {
+      copyToClipboard(gResult?.corrected_text ?? gInput.value, e.currentTarget);
+    });
+    document.getElementById('grammar-copy-fixed').addEventListener('click', (e) => {
+      copyToClipboard(gResult?.corrected_text ?? gInput.value, e.currentTarget);
+    });
+    document.getElementById('grammar-fix-all').addEventListener('click', () => {
+      if (!gResult?.corrected_text) return;
+      gInput.value = gResult.corrected_text;
+      updateGrammarCounts();
+      runGrammarCheck();
+    });
+    gRunBtn.addEventListener('click', runGrammarCheck);
+    document.getElementById('grammar-retry').addEventListener('click', runGrammarCheck);
+    renderGrammarEmpty();
+
+    // --- Text Summarizer State & Handlers ---
+    const sInput = document.getElementById('sum-input');
+    const sCounts = document.getElementById('sum-counts');
+    const sError = document.getElementById('sum-error');
+    const sErrorMsg = document.getElementById('sum-error-msg');
+    const sOutputPanel = document.getElementById('sum-output-panel');
+    const sStats = document.getElementById('sum-stats');
+    const sRunBtn = document.getElementById('sum-run');
+    const sCopyBtn = document.getElementById('sum-copy');
+    let sLength = 'medium';
+    let sResult = null;
+
+    document.querySelectorAll('[data-length]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sLength = btn.dataset.length;
+        document.querySelectorAll('[data-length]').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    function updateSumCounts() {
+      const len = sInput.value.length;
+      const w = countWords(sInput.value);
+      sCounts.textContent = `${w} words • ${len.toLocaleString()} / 50,000 chars`;
+      sCounts.classList.toggle('over', len > MAX_CHARS);
+    }
+
+    function renderSumEmpty() {
+      sStats.style.display = 'none';
+      sCopyBtn.disabled = true;
+      sOutputPanel.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-title">No summary generated yet</div>
+          <div class="empty-sub">Choose Short, Medium, or Long, then click <strong>Summarize</strong>.</div>
+          <button type="button" class="btn" id="sum-empty-sample">Load sample text</button>
+        </div>
+      `;
+      document.getElementById('sum-empty-sample')?.addEventListener('click', loadSumSample);
+    }
+
+    async function runSummarize() {
+      const err = validateInput(sInput.value, 'text');
+      if (err) {
+        sErrorMsg.textContent = err;
+        sError.classList.remove('hidden');
+        return;
+      }
+      sError.classList.add('hidden');
+      sRunBtn.disabled = true;
+      sRunBtn.innerHTML = '<span class="spinner"></span><span>Summarizing...</span>';
+      sOutputPanel.innerHTML = `
+        <div class="loading-state">
+          <span class="spinner"></span>
+          <div class="empty-title">Generating summary...</div>
+          <div class="empty-sub">Ranking key sentences via sumy TextRank</div>
+        </div>
+      `;
+
+      try {
+        sResult = await apiPost('/summarize', { text: sInput.value, length: sLength });
+        sOutputPanel.innerHTML = `<div class="summary-output">${escapeHtml(sResult.summary)}</div>`;
+        sCopyBtn.disabled = !sResult.summary;
+        sStats.style.display = 'grid';
+        document.getElementById('s-stat-orig').textContent = sResult.original_word_count;
+        document.getElementById('s-stat-sum').textContent = sResult.summary_word_count;
+        document.getElementById('s-stat-ratio').textContent = sResult.compression_ratio;
+        document.getElementById('s-stat-red').textContent = `${sResult.reduction_percentage}%`;
+        ScrollTrigger.refresh();
+      } catch (e) {
+        sErrorMsg.textContent = e.message;
+        sError.classList.remove('hidden');
+        renderSumEmpty();
+      } finally {
+        sRunBtn.disabled = false;
+        sRunBtn.textContent = 'Summarize';
+      }
+    }
+
+    function loadSumSample() {
+      sInput.value = SAMPLES.summarizer;
+      sResult = null;
+      sError.classList.add('hidden');
+      updateSumCounts();
+      renderSumEmpty();
+    }
+
+    sInput.addEventListener('input', () => {
+      updateSumCounts();
+      sError.classList.add('hidden');
+      if (sResult) { sResult = null; renderSumEmpty(); }
+    });
+    document.getElementById('sum-sample').addEventListener('click', loadSumSample);
+    document.getElementById('sum-clear').addEventListener('click', () => {
+      sInput.value = '';
+      sResult = null;
+      sError.classList.add('hidden');
+      updateSumCounts();
+      renderSumEmpty();
+    });
+    sCopyBtn.addEventListener('click', (e) => copyToClipboard(sResult?.summary || '', e.currentTarget));
+    sRunBtn.addEventListener('click', runSummarize);
+    document.getElementById('sum-retry').addEventListener('click', runSummarize);
+    renderSumEmpty();
+
+    // --- Text Similarity State & Handlers ---
+    const sim1 = document.getElementById('sim-input-1');
+    const sim2 = document.getElementById('sim-input-2');
+    const simC1 = document.getElementById('sim-count-1');
+    const simC2 = document.getElementById('sim-count-2');
+    const simError = document.getElementById('sim-error');
+    const simErrorMsg = document.getElementById('sim-error-msg');
+    const simPanel = document.getElementById('sim-output-panel');
+    const simRunBtn = document.getElementById('sim-run');
+    let simResult = null;
+
+    function updateSimCounts() {
+      simC1.textContent = `${sim1.value.length.toLocaleString()} / 50,000 chars`;
+      simC2.textContent = `${sim2.value.length.toLocaleString()} / 50,000 chars`;
+      simC1.classList.toggle('over', sim1.value.length > MAX_CHARS);
+      simC2.classList.toggle('over', sim2.value.length > MAX_CHARS);
+    }
+
+    function renderSimEmpty() {
+      simPanel.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-title">Ready to compare two texts</div>
+          <div class="empty-sub">Enter Text 1 and Text 2 above—or load a sample pair—then click <strong>Compare</strong>.</div>
+          <button type="button" class="btn" id="sim-empty-sample">Load sample text</button>
+        </div>
+      `;
+      document.getElementById('sim-empty-sample')?.addEventListener('click', loadSimSample);
+    }
+
+    function renderSimResult(data) {
+      const pct = Math.min(100, Math.max(0, data.overall_similarity_percentage));
+      const r = 56;
+      const circ = 2 * Math.PI * r;
+      const dashOff = circ - (pct / 100) * circ;
+      const strokeCol =
+        data.verdict === 'Very Similar' ? '#34d399' :
+        data.verdict === 'Somewhat Similar' ? '#d9b892' : '#fb7185';
+      const cosPct = Math.round(data.tfidf_cosine_similarity * 1000) / 10;
+      const jacPct = Math.round(data.jaccard_similarity * 1000) / 10;
+      const chips = data.common_words.length
+        ? data.common_words.map((w) => `<span class="chip">${escapeHtml(w)}</span>`).join('')
+        : '<span class="char-count">No common words found.</span>';
+
+      simPanel.innerHTML = `
+        <div class="grid-sim-results">
+          <div class="gauge-wrap">
+            <div class="gauge-box">
+              <svg viewBox="0 0 136 136">
+                <circle cx="68" cy="68" r="${r}" fill="none" stroke="rgba(244,236,226,0.12)" stroke-width="10" />
+                <circle cx="68" cy="68" r="${r}" fill="none" stroke="${strokeCol}" stroke-width="10" stroke-linecap="round"
+                  stroke-dasharray="${circ}" stroke-dashoffset="${dashOff}" />
+              </svg>
+              <div class="gauge-center">
+                <span class="gauge-pct">${Math.round(pct * 10) / 10}%</span>
+                <span class="gauge-sub">Similarity</span>
+              </div>
+            </div>
+            <span class="verdict-pill">${escapeHtml(data.verdict)}</span>
+          </div>
+
+          <div class="gauge-wrap" style="align-items:stretch;text-align:left;justify-content:space-between;">
+            <div>
+              <div class="metric-row">
+                <div class="metric-top">
+                  <span>TF-IDF Cosine Similarity (${data.tfidf_cosine_similarity})</span>
+                  <strong>${cosPct}%</strong>
+                </div>
+                <div class="metric-track"><div class="metric-fill" style="width:${cosPct}%"></div></div>
+              </div>
+              <div class="metric-row">
+                <div class="metric-top">
+                  <span>Jaccard Similarity (${data.jaccard_similarity})</span>
+                  <strong>${jacPct}%</strong>
+                </div>
+                <div class="metric-track"><div class="metric-fill" style="width:${jacPct}%"></div></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="stat-label">Common Words (${data.common_words.length})</div>
+              <div class="chips-wrap">${chips}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      ScrollTrigger.refresh();
+    }
+
+    async function runCompare() {
+      const e1 = validateInput(sim1.value, 'Text 1');
+      if (e1) { simErrorMsg.textContent = e1; simError.classList.remove('hidden'); return; }
+      const e2 = validateInput(sim2.value, 'Text 2');
+      if (e2) { simErrorMsg.textContent = e2; simError.classList.remove('hidden'); return; }
+
+      simError.classList.add('hidden');
+      simRunBtn.disabled = true;
+      simRunBtn.innerHTML = '<span class="spinner"></span><span>Comparing...</span>';
+      simPanel.innerHTML = `
+        <div class="loading-state">
+          <span class="spinner"></span>
+          <div class="empty-title">Comparing texts...</div>
+          <div class="empty-sub">Computing TF-IDF cosine and Jaccard similarity</div>
+        </div>
+      `;
+
+      try {
+        simResult = await apiPost('/similarity', { text1: sim1.value, text2: sim2.value });
+        renderSimResult(simResult);
+      } catch (e) {
+        simErrorMsg.textContent = e.message;
+        simError.classList.remove('hidden');
+        renderSimEmpty();
+      } finally {
+        simRunBtn.disabled = false;
+        simRunBtn.textContent = 'Compare';
+      }
+    }
+
+    function loadSimSample() {
+      sim1.value = SAMPLES.sim1;
+      sim2.value = SAMPLES.sim2;
+      simResult = null;
+      simError.classList.add('hidden');
+      updateSimCounts();
+      renderSimEmpty();
+    }
+
+    [sim1, sim2].forEach((el) => {
+      el.addEventListener('input', () => {
+        updateSimCounts();
+        simError.classList.add('hidden');
+        if (simResult) { simResult = null; renderSimEmpty(); }
+      });
+    });
+    document.getElementById('sim-sample').addEventListener('click', loadSimSample);
+    document.getElementById('sim-swap').addEventListener('click', () => {
+      const tmp = sim1.value;
+      sim1.value = sim2.value;
+      sim2.value = tmp;
+      simResult = null;
+      updateSimCounts();
+      renderSimEmpty();
+    });
+    document.getElementById('sim-clear').addEventListener('click', () => {
+      sim1.value = '';
+      sim2.value = '';
+      simResult = null;
+      simError.classList.add('hidden');
+      updateSimCounts();
+      renderSimEmpty();
+    });
+    simRunBtn.addEventListener('click', runCompare);
+    document.getElementById('sim-retry').addEventListener('click', runCompare);
+    renderSimEmpty();
+
+    // =========================================================
+    // 2. LITHO WebGL Particle Scene, Shaders, Morph & GSAP
+    // =========================================================
+    const ASSETS = {
+      pavilion: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_083329_68b0ca3f-6258-4754-9fba-bd40cf713b1a.png&w=1200&q=90',
+      dome: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_083327_11ed27de-4ed3-4b0e-84f7-b730a41b8777.png&w=1200&q=90',
+      column: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_083329_f17edee0-14be-4e87-9f31-f75cf8a6157b.png&w=1200&q=90'
+    };
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobile = () => window.innerWidth <= 768;
+    const particleCount = isMobile() ? 25000 : 60000;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const headerEl = document.getElementById('main-header');
+    const loaderEl = document.getElementById('loader');
+    const contentEl = document.getElementById('content');
+    const titleEl = document.getElementById('main-title');
+    const descEl = document.getElementById('main-description');
+    const cursorEl = document.getElementById('cursor');
+    const themeToggle = document.getElementById('theme-toggle');
+
+    function fitTitle() {
+      const container = titleEl.parentElement;
+      const styles = getComputedStyle(container);
+      const pad = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+      const availableWidth = container.clientWidth - pad;
+      titleEl.style.display = 'inline-block';
+      titleEl.style.setProperty('--fit', '100px');
+      const measuredWidth = titleEl.getBoundingClientRect().width || 1;
+      const fit = Math.min((100 * availableWidth) / measuredWidth, window.innerHeight * 0.26);
+      titleEl.style.setProperty('--fit', `${fit}px`);
+      titleEl.style.display = '';
+    }
+
+    const renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 2 });
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000000, 1);
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 0, reducedMotion ? 12 : 60);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+
+    function getGrainSize() {
+      const w = window.innerWidth;
+      if (w < 540) return 40;
+      if (w < 768) return 80;
+      if (w < 1020) return 120;
+      if (w < 1400) return 200;
+      return 300;
+    }
+
+    const grainPass = new ShaderPass({
+      uniforms: {
+        tDiffuse: { value: null },
+        uResolution: { value: new THREE.Vector2(window.innerWidth * dpr, window.innerHeight * dpr) },
+        uSize: { value: getGrainSize() },
+        uDpr: { value: dpr },
+        uIntro: { value: reducedMotion ? 1 : 0 },
+        uTime: { value: 0 },
+        uBg: { value: new THREE.Color('#120f0b') }
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tDiffuse;
+        uniform vec2 uResolution;
+        uniform float uSize;
+        uniform float uDpr;
+        uniform float uIntro;
+        uniform float uTime;
+        uniform vec3 uBg;
+        varying vec2 vUv;
+
+        float random(vec2 st) {
+          return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+        }
+
+        void main() {
+          vec4 sceneCol = texture2D(tDiffuse, vUv);
+          vec2 st = gl_FragCoord.xy / uResolution;
+          float aspect = uResolution.y / uResolution.x;
+          st.y *= aspect;
+
+          vec2 ipos = floor(st * uSize);
+          float dist = length(ipos + 0.5 - st * uSize);
+          float dotVal = (1.0 - smoothstep(0.1, 0.3, dist)) / (uDpr * uDpr);
+          dotVal *= random(ipos * (0.001 + fract(uTime * 0.1) * 10.0 + 1.0));
+
+          float tcp = max(sceneCol.r, sceneCol.g);
+          vec2 center = vec2(0.5, 0.5 * aspect) * uDpr;
+          float isLight = step(0.5, uBg.r);
+          float vignette = max(0.0, (uDpr * uDpr - length(center - st)));
+          vec3 darkScene = uBg + sceneCol.rgb;
+          vec3 warmInk = mix(vec3(0.58, 0.30, 0.14), vec3(0.16, 0.10, 0.06), clamp(tcp * 1.1, 0.0, 1.0));
+          vec3 lightScene = mix(uBg, warmInk, clamp(tcp * 1.6, 0.0, 0.9));
+          vec3 blendedScene = mix(darkScene, lightScene, isLight);
+          vec3 darkGrain = uBg + dotVal * 0.15 * vignette * uIntro;
+          vec3 lightGrain = uBg - dotVal * 0.06 * vignette * uIntro;
+          vec3 grainBg = mix(darkGrain, lightGrain, isLight);
+          vec3 outCol = mix(blendedScene, grainBg, 1.0 - smoothstep(0.0, 0.2, tcp));
+          gl_FragColor = vec4(outCol, 1.0);
+        }
+      `
+    });
+    composer.addPass(grainPass);
+
+    // Dark / Light mode toggle
+    let isLightMode = localStorage.getItem('texttrio-litho-theme') === 'light';
+    function applyTheme(light) {
+      isLightMode = light;
+      document.documentElement.classList.toggle('light-mode', light);
+      themeToggle.textContent = light ? '☾' : '☀';
+      if (light) {
+        grainPass.uniforms.uBg.value.setRGB(0.961, 0.937, 0.902);
+      } else {
+        grainPass.uniforms.uBg.value.setRGB(0.071, 0.059, 0.043);
+      }
+      try { localStorage.setItem('texttrio-litho-theme', light ? 'light' : 'dark'); } catch {}
+    }
+    applyTheme(isLightMode);
+    themeToggle.addEventListener('click', () => applyTheme(!isLightMode));
+
+    const sharedUniforms = {
+      uOpacity: { value: isMobile() ? 0.5 : 1.0 },
+      uProgress: { value: 0.0 },
+      uIntro: { value: reducedMotion ? 1.0 : 0.0 },
+      uTime: { value: 0.0 },
+      uCursor: { value: new THREE.Vector2(-10, -10) },
+      uColorA: { value: new THREE.Color('#d9b892') },
+      uColorD: { value: new THREE.Color('#c47a52') }
+    };
+
+    const particleVertexShader = /* glsl */ `
+      attribute vec3 position2;
+      attribute vec3 position3;
+      attribute float opacity;
+      attribute float scale;
+
+      uniform float uProgress;
+      uniform float uTime;
+      uniform vec2 uCursor;
+
+      varying float vOpacity;
+      varying float vScale;
+      varying vec3 vPos;
+      varying vec3 vColor;
+      varying float vVawe;
+
+      void main() {
+        float progress = uProgress * 1.999;
+        float f = fract(progress);
+
+        vec3 posA = mix(position, position2, step(1.0, progress));
+        vec3 posB = mix(position2, position3, step(1.0, progress));
+        vec3 mixed = mix(posA, posB, smoothstep(0.01, 0.99, f));
+
+        float vawe = sin(smoothstep(0.1, 0.95, f) * 3.14159265);
+        vawe = vawe * vawe * vawe;
+
+        vec3 pos = mixed * (1.0 + vawe * 5.0);
+        vec4 world = modelMatrix * vec4(pos, 1.0);
+        world.xyz += normalize(normal) * vawe * 6.0 * scale;
+
+        float sf = scale * 2.0 - 1.0;
+        float off = scale * 10.0;
+        float intensity = (0.05 + vawe * 0.2) * sf;
+        world.x += sin(uTime * scale + off) * intensity;
+        world.y += cos(uTime * scale + off) * intensity;
+
+        vec2 diff = world.xy - uCursor;
+        float near = 1.0 - smoothstep(0.0, 4.0, length(diff));
+        world.xyz += normalize(vec3(diff, 1.0)) * near * (0.5 + vawe);
+
+        gl_Position = projectionMatrix * viewMatrix * world;
+
+        float size = clamp(6.0 * scale, 2.0, 6.0);
+        gl_PointSize = 1.45 * (size + (sin(uTime * 5.0 + off) * 0.5 + 0.5) * 1.9 * sf - 1.5 * vawe * sf) + near * 12.0;
+
+        vOpacity = opacity;
+        vScale = scale;
+        vPos = world.xyz;
+        vColor = color;
+        vVawe = vawe;
+      }
+    `;
+
+    const particleFragmentShader = /* glsl */ `
+      uniform float uIntro;
+      uniform float uTime;
+      uniform float uOpacity;
+      uniform vec3 uColorA;
+      uniform vec3 uColorD;
+
+      varying float vOpacity;
+      varying float vScale;
+      varying vec3 vPos;
+      varying vec3 vColor;
+      varying float vVawe;
+
+      vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+      vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+      vec4 perm(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
+
+      float noise3D(vec3 p) {
+        vec3 a = floor(p);
+        vec3 d = p - a;
+        d = d * d * (3.0 - 2.0 * d);
+        vec4 b = a.xxyy + vec4(0.0, 1.0, 0.0, 1.0);
+        vec4 k1 = perm(b.xyxy);
+        vec4 k2 = perm(k1.xyxy + b.zzww);
+        vec4 c = k2 + a.zzzz;
+        vec4 k3 = perm(c);
+        vec4 k4 = perm(c + 1.0);
+        vec4 o1 = fract(k3 * (1.0 / 41.0));
+        vec4 o2 = fract(k4 * (1.0 / 41.0));
+        vec4 o3 = o2 * d.z + o1 * (1.0 - d.z);
+        vec2 o4 = o3.yw * d.x + o3.xz * (1.0 - d.x);
+        return o4.y * d.y + o4.x * (1.0 - d.y);
+      }
+
+      void main() {
+        float dist = distance(gl_PointCoord, vec2(0.5));
+        float strength = smoothstep(0.7, 0.8, 1.0 - 2.0 * dist);
+        if (strength <= 0.001) discard;
+        float pct = noise3D((vPos + uTime * 0.5) * 0.5) * 2.0 - 0.5;
+        vec3 col = mix(uColorD, uColorA, pct);
+        vec3 rgb = strength * col;
+        float a = vScale * vOpacity * uIntro;
+        a *= (1.0 - smoothstep(1.0, -3.0, vPos.z) * 0.8) * (1.0 - vVawe * 0.3);
+        a *= uOpacity;
+        gl_FragColor = vec4(rgb, a);
+      }
+    `;
+
+    const hitPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(200, 200),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitPlane.position.z = 1;
+    scene.add(hitPlane);
+
+    const raycaster = new THREE.Raycaster();
+    const Ra = new THREE.Vector2(-0.85, -0.45);
+    let glowSprite = null;
+    let Nh = 1;
+    let Oh = 16;
+    let curDotWidth = 16;
+
+    if (!isMobile()) {
+      const discCanvas = document.createElement('canvas');
+      discCanvas.width = 256;
+      discCanvas.height = 256;
+      const dCtx = discCanvas.getContext('2d');
+      const grad = dCtx.createRadialGradient(128, 128, 0, 128, 128, 128);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.55, 'rgba(255,255,255,0.6)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      dCtx.fillStyle = grad;
+      dCtx.beginPath();
+      dCtx.arc(128, 128, 128, 0, Math.PI * 2);
+      dCtx.fill();
+
+      const discTex = new THREE.CanvasTexture(discCanvas);
+      glowSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: discTex,
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.15,
+          depthWrite: false
+        })
+      );
+      glowSprite.position.set(0, 0, 1);
+      scene.add(glowSprite);
+    }
+
+    const dustCount = 700;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos = new Float32Array(dustCount * 3);
+    const dustNorm = new Float32Array(dustCount * 3);
+    const dustOpacity = new Float32Array(dustCount).fill(1);
+    const dustScale = new Float32Array(dustCount);
+    const dustColor = new Float32Array(dustCount * 3);
+    const palette = ['#d9b892', '#c47a52', '#e8cfae', '#a86848', '#f4ece2', '#c99a6e'].map(
+      (hex) => new THREE.Color(hex)
+    );
+
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3] = (Math.random() - 0.5) * 20;
+      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 20;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 20;
+      const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+      dustNorm[i * 3] = v.x;
+      dustNorm[i * 3 + 1] = v.y;
+      dustNorm[i * 3 + 2] = v.z;
+      dustScale[i] = Math.random() * 2;
+      const c = palette[i % palette.length];
+      dustColor[i * 3] = c.r;
+      dustColor[i * 3 + 1] = c.g;
+      dustColor[i * 3 + 2] = c.b;
+    }
+
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute('position2', new THREE.BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute('position3', new THREE.BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute('normal', new THREE.BufferAttribute(dustNorm, 3));
+    dustGeo.setAttribute('opacity', new THREE.BufferAttribute(dustOpacity, 1));
+    dustGeo.setAttribute('scale', new THREE.BufferAttribute(dustScale, 1));
+    dustGeo.setAttribute('color', new THREE.BufferAttribute(dustColor, 3));
+
+    const dustMat = new THREE.ShaderMaterial({
+      uniforms: { ...sharedUniforms, uProgress: { value: 0.0 } },
+      vertexShader: particleVertexShader,
+      fragmentShader: particleFragmentShader,
+      vertexColors: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: true,
+      transparent: true
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustPoints);
+
+    function loadImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    function imagePositions(img, count, worldTarget, byHeight = false) {
+      const W = img.naturalWidth || img.width;
+      const H = img.naturalHeight || img.height;
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = W;
+      offCanvas.height = H;
+      const ctx = offCanvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, W, H);
+      const data = ctx.getImageData(0, 0, W, H).data;
+
+      const total = W * H;
+      const lum = new Float32Array(total);
+      const isObj = new Uint8Array(total);
+      let minX = W, maxX = 0, minY = H, maxY = 0;
+
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const idx = y * W + x;
+          const p = idx * 4;
+          const r = data[p], g = data[p + 1], b = data[p + 2];
+          lum[idx] = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          if (r - b > 20 && r > 80) {
+            isObj[idx] = 1;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX <= minX || maxY <= minY) { minX = 0; maxX = W - 1; minY = 0; maxY = H - 1; }
+
+      const R = Math.max(2, Math.round(W / 400));
+      const tmp = new Float32Array(total);
+      const bl = new Float32Array(total);
+      for (let y = 0; y < H; y++) {
+        const rowOff = y * W;
+        for (let x = 0; x < W; x++) {
+          let sum = 0, n = 0;
+          const x0 = Math.max(0, x - R), x1 = Math.min(W - 1, x + R);
+          for (let k = x0; k <= x1; k++) { sum += lum[rowOff + k]; n++; }
+          tmp[rowOff + x] = sum / n;
+        }
+      }
+      for (let y = 0; y < H; y++) {
+        const y0 = Math.max(0, y - R), y1 = Math.min(H - 1, y + R);
+        for (let x = 0; x < W; x++) {
+          let sum = 0, n = 0;
+          for (let k = y0; k <= y1; k++) { sum += tmp[k * W + x]; n++; }
+          bl[y * W + x] = sum / n;
+        }
+      }
+
+      const objIndices = [];
+      const cdf = [];
+      let accum = 0;
+      for (let y = R; y < H - R; y++) {
+        for (let x = R; x < W - R; x++) {
+          const i = y * W + x;
+          if (!isObj[i]) continue;
+          const edge = Math.abs(bl[i - R] - bl[i + R]) + Math.abs(bl[i - R * W] - bl[i + R * W]);
+          const rim = (!isObj[i - 1] || !isObj[i + 1] || !isObj[i - W] || !isObj[i + W]) ? 1 : 0;
+          const l = lum[i];
+          const w = 0.06 + (l * l * l) * 0.5 + Math.min(edge * 30, 4) + rim * 3.5;
+          accum += w;
+          objIndices.push(i);
+          cdf.push(accum);
+        }
+      }
+
+      const positions = new Float32Array(count * 3);
+      if (objIndices.length === 0) return positions;
+      const cx = (minX + maxX) * 0.5;
+      const cy = (minY + maxY) * 0.5;
+      const span = byHeight ? Math.max(1, maxY - minY) : Math.max(1, maxX - minX);
+      const s = worldTarget / span;
+
+      for (let k = 0; k < count; k++) {
+        const r = Math.random() * accum;
+        let lo = 0, hi = cdf.length - 1;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (cdf[mid] < r) lo = mid + 1;
+          else hi = mid;
+        }
+        const pix = objIndices[lo];
+        const px = (pix % W) + (Math.random() - 0.5);
+        const py = Math.floor(pix / W) + (Math.random() - 0.5);
+        const l = lum[pix];
+        positions[k * 3] = (px - cx) * s;
+        positions[k * 3 + 1] = -(py - cy) * s;
+        positions[k * 3 + 2] = (l - 0.55) * 0.5 + (Math.random() - 0.5) * 0.18;
+      }
+      return positions;
+    }
+
+    function shuffleVec3Array(arr, count) {
+      for (let n = count - 1; n >= 1; n--) {
+        const i = Math.floor(Math.random() * (n - 1));
+        const n3 = n * 3, i3 = i * 3;
+        const tx = arr[n3], ty = arr[n3 + 1], tz = arr[n3 + 2];
+        arr[n3] = arr[i3]; arr[n3 + 1] = arr[i3 + 1]; arr[n3 + 2] = arr[i3 + 2];
+        arr[i3] = tx; arr[i3 + 1] = ty; arr[i3 + 2] = tz;
+      }
+    }
+
+    let cloud = null;
+    function updateCloudScale() {
+      if (!cloud) return;
+      const aspect = window.innerWidth / window.innerHeight;
+      cloud.scale.setScalar(Math.min(1, aspect / 1.25, window.innerHeight / 720));
+    }
+
+    document.querySelectorAll('.strip').forEach((strip) => {
+      const orig = strip.innerHTML;
+      strip.innerHTML = orig + orig + orig + orig;
+      const dur = parseFloat(strip.dataset.duration || '30');
+      const rev = strip.dataset.direction === 'reverse';
+      const tween = gsap.to(strip, {
+        keyframes: { xPercent: rev ? [-25, 0] : [0, -25] },
+        duration: dur,
+        repeat: -1,
+        ease: 'none'
+      });
+      if (reducedMotion) {
+        tween.pause();
+      } else {
+        strip.addEventListener('mouseenter', () => {
+          gsap.to(tween, { timeScale: 0.15, duration: 0.5, ease: 'power3.out' });
+        });
+        strip.addEventListener('mouseleave', () => {
+          gsap.to(tween, { timeScale: 1, duration: 0.5, ease: 'power3.out' });
+        });
+      }
+    });
+
+    const hasDropdown = document.querySelector('.has-dropdown');
+    const dropdown = hasDropdown.querySelector('.dropdown');
+    const dropdownItems = dropdown.querySelectorAll('li');
+    const burger = hasDropdown.querySelector('.burger');
+    const closeItem = dropdown.querySelector('.close');
+
+    const menuTl = gsap.timeline({
+      paused: true,
+      onStart: () => { gsap.set(dropdown, { autoAlpha: 1 }); },
+      onReverseComplete: () => { gsap.set(dropdown, { autoAlpha: 0 }); }
+    });
+    if (window.innerWidth <= 768) {
+      menuTl.to(dropdown, { backgroundColor: 'rgba(12,10,7,0.92)', duration: 0.3 }, 0);
+    }
+    menuTl.from(dropdownItems, {
+      duration: 0.5,
+      ease: 'back',
+      autoAlpha: 0,
+      y: -50,
+      stagger: { amount: 0.2 }
+    }, 0);
+
+    if (window.innerWidth > 768) {
+      hasDropdown.addEventListener('mouseenter', () => menuTl.play());
+      hasDropdown.addEventListener('mouseleave', () => menuTl.reverse());
+    } else {
+      let open = false;
+      burger.addEventListener('click', () => {
+        open = !open;
+        open ? menuTl.play() : menuTl.reverse();
+      });
+      closeItem.addEventListener('click', () => {
+        open = false;
+        menuTl.reverse();
+      });
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      Ra.x = (2 * e.clientX) / window.innerWidth - 1;
+      Ra.y = (-2 * e.clientY) / window.innerHeight + 1;
+      cursorEl.style.left = `${e.clientX}px`;
+      cursorEl.style.top = `${e.clientY}px`;
+      const overInput = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
+      cursorEl.style.opacity = overInput ? '0' : '1';
+    });
+
+    document.querySelectorAll('[data-cursor]').forEach((el) => {
+      el.addEventListener('mouseenter', () => {
+        Oh = parseFloat(el.dataset.cursor) || 16;
+        Nh = 0;
+      });
+      el.addEventListener('mouseleave', () => {
+        Oh = 16;
+        Nh = 1;
+      });
+    });
+
+    let smoother = null;
+    function setupScroll() {
+      if (!reducedMotion) {
+        smoother = ScrollSmoother.create({
+          wrapper: '#smooth-wrapper',
+          content: '#smooth-content',
+          smooth: 0.8,
+          speed: 1,
+          smoothTouch: 0.2,
+          effects: true
+        });
+        smoother.scrollTo(0, false);
+      }
+
+      document.querySelectorAll('a[href^="#"]').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const hash = link.getAttribute('href');
+          if (!hash || hash === '#') return;
+          e.preventDefault();
+          if (link.closest('.dropdown')) menuTl.reverse();
+          if (smoother) {
+            smoother.scrollTo(hash, true, 'top 84px');
+          } else {
+            document.querySelector(hash)?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+          }
+        });
+      });
+
+      const scrubVal = reducedMotion ? true : 1;
+      gsap.to(sharedUniforms.uProgress, {
+        value: 1,
+        ease: 'linear',
+        scrollTrigger: {
+          trigger: '#content',
+          scrub: scrubVal,
+          start: 'top top',
+          end: 'bottom bottom'
+        }
+      });
+
+      const stopScale = isMobile() ? 0.5 : 1;
+      if (cloud) {
+        cloud.position.set(0, 2.45 * stopScale, 0);
+        const Ql = gsap.timeline({
+          scrollTrigger: {
+            trigger: '#content',
+            scrub: scrubVal,
+            start: 'top top',
+            end: 'bottom bottom'
+          }
+        });
+        const easeMode = reducedMotion ? 'none' : 'power3.inOut';
+        Ql.to(cloud.position, {
+          x: 0,
+          y: -1.1 * stopScale,
+          z: 0,
+          duration: 1,
+          ease: easeMode
+        }).to(cloud.position, {
+          x: 5.3 * stopScale,
+          y: -0.4 * stopScale,
+          z: 0,
+          duration: 1,
+          ease: easeMode
+        });
+      }
+
+      gsap.to(dustPoints.rotation, {
+        x: Math.PI * 2,
+        y: Math.PI * 2,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: document.body,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 1
+        }
+      });
+
+      document.querySelectorAll('.words-splitted').forEach((el) => {
+        if (reducedMotion) return;
+        const amount = parseFloat(el.dataset.amount || '1');
+        const split = new SplitText(el, { type: 'chars, words' });
+        gsap.set(split.words, { overflow: 'hidden', display: 'inline-block', paddingBottom: '0.08em', marginBottom: '-0.08em' });
+        gsap.set(split.chars, { display: 'inline-block', autoAlpha: 0, y: 100 });
+        gsap.to(split.chars, {
+          y: 0,
+          rotate: 0,
+          autoAlpha: 1,
+          ease: 'power3.out',
+          stagger: { amount: amount / 2 },
+          scrollTrigger: {
+            trigger: el,
+            start: isMobile() ? 'top 60%' : 'top 90%',
+            once: true
+          }
+        });
+      });
+    }
+
+    function setProgress(pct, onDone) {
+      gsap.to('#counter', {
+        duration: 0.8,
+        innerText: pct,
+        snap: { innerText: 1 },
+        onComplete: onDone
+      });
+    }
+
+    function runIntro() {
+      if (reducedMotion) {
+        loaderEl.style.display = 'none';
+        gsap.set([headerEl, contentEl, titleEl, descEl], { opacity: 1, autoAlpha: 1 });
+        sharedUniforms.uIntro.value = 1;
+        grainPass.uniforms.uIntro.value = 1;
+        camera.position.z = 12;
+        return;
+      }
+
+      const loaderSplit = new SplitText(loaderEl, { type: 'chars' });
+      const titleSplit = new SplitText(titleEl, { type: 'words, lines' });
+      gsap.set(titleSplit.lines, { overflow: 'hidden' });
+      gsap.set(titleSplit.words, { display: 'inline-block' });
+
+      const descSplit = new SplitText(descEl, { type: 'chars, words' });
+      gsap.set(descSplit.words, { display: 'inline-block' });
+      gsap.set(descSplit.chars, { display: 'inline-block' });
+
+      const tl = gsap.timeline();
+      tl.to(loaderSplit.chars, {
+        y: 200,
+        autoAlpha: 0,
+        duration: 0.8,
+        ease: 'back.in',
+        stagger: { amount: 0.5 },
+        onComplete: () => { loaderEl.style.display = 'none'; }
+      }, 0);
+
+      tl.to(contentEl, { autoAlpha: 1, duration: 0.5 }, 0.5);
+      tl.to(camera.position, { z: 12, duration: 3, ease: 'power4.out' }, 0.5);
+      tl.to([sharedUniforms.uIntro, grainPass.uniforms.uIntro], {
+        value: 1,
+        duration: 3,
+        ease: 'power4.out'
+      }, 1.3);
+
+      tl.fromTo(
+        titleSplit.words,
+        { y: 200, rotate: 15 },
+        {
+          y: 0,
+          rotate: 0,
+          duration: 1,
+          stagger: 0.1,
+          ease: 'power4.out',
+          onStart: () => { titleEl.style.opacity = '1'; }
+        },
+        1.75
+      );
+
+      tl.fromTo(
+        descSplit.chars,
+        { y: 50, rotate: 15, opacity: 0 },
+        {
+          y: 0,
+          rotate: 0,
+          opacity: 1,
+          duration: 0.5,
+          stagger: { amount: 0.5 },
+          ease: 'power4.out',
+          onStart: () => { descEl.style.opacity = '1'; }
+        },
+        2.0
+      );
+
+      tl.fromTo(
+        headerEl,
+        { opacity: 0, y: -50 },
+        { opacity: 1, y: 0, duration: 1, ease: 'power4.out' },
+        2.0
+      );
+    }
+
+    async function init() {
+      await document.fonts.ready;
+      fitTitle();
+      setProgress(25);
+
+      const p1Img = await loadImage(ASSETS.pavilion);
+      const pos1 = imagePositions(p1Img, particleCount, 13, false);
+      shuffleVec3Array(pos1, particleCount);
+      setProgress(50);
+
+      const p2Img = await loadImage(ASSETS.dome);
+      const pos2 = imagePositions(p2Img, particleCount, 12, false);
+      setProgress(75);
+
+      const p3Img = await loadImage(ASSETS.column);
+      const pos3 = imagePositions(p3Img, particleCount, 10.5, true);
+
+      const geo = new THREE.BufferGeometry();
+      const norm = new Float32Array(particleCount * 3);
+      const op = new Float32Array(particleCount).fill(1);
+      const sc = new Float32Array(particleCount);
+      const col = new Float32Array(particleCount * 3);
+
+      for (let i = 0; i < particleCount; i++) {
+        const v = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+        norm[i * 3] = v.x; norm[i * 3 + 1] = v.y; norm[i * 3 + 2] = v.z;
+        sc[i] = Math.random();
+        const c = palette[i % palette.length];
+        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(pos1, 3));
+      geo.setAttribute('position2', new THREE.BufferAttribute(pos2, 3));
+      geo.setAttribute('position3', new THREE.BufferAttribute(pos3, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+      geo.setAttribute('opacity', new THREE.BufferAttribute(op, 1));
+      geo.setAttribute('scale', new THREE.BufferAttribute(sc, 1));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+      const mat = new THREE.ShaderMaterial({
+        uniforms: sharedUniforms,
+        vertexShader: particleVertexShader,
+        fragmentShader: particleFragmentShader,
+        vertexColors: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: true,
+        transparent: true
+      });
+
+      cloud = new THREE.Points(geo, mat);
+      scene.add(cloud);
+      updateCloudScale();
+
+      setupScroll();
+      setProgress(100, () => { runIntro(); });
+
+      setTimeout(() => {
+        if (getComputedStyle(contentEl).opacity === '0' || getComputedStyle(titleEl).opacity === '0') {
+          loaderEl.style.display = 'none';
+          gsap.set([headerEl, contentEl, titleEl, descEl], { opacity: 1, autoAlpha: 1, y: 0 });
+          sharedUniforms.uIntro.value = 1;
+          grainPass.uniforms.uIntro.value = 1;
+          camera.position.z = 12;
+        }
+      }, 9000);
+    }
+
+    init().catch((err) => {
+      console.error('Initialization error:', err);
+      loaderEl.style.display = 'none';
+      gsap.set([headerEl, contentEl, titleEl, descEl], { opacity: 1, autoAlpha: 1 });
+    });
+
+    window.addEventListener('resize', () => {
+      fitTitle();
+      updateCloudScale();
+      const newDpr = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(newDpr);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      grainPass.uniforms.uResolution.value.set(window.innerWidth * newDpr, window.innerHeight * newDpr);
+      grainPass.uniforms.uSize.value = getGrainSize();
+      grainPass.uniforms.uDpr.value = newDpr;
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const t = clock.elapsedTime;
+
+      sharedUniforms.uTime.value = t;
+      grainPass.uniforms.uTime.value = t;
+
+      const targetCamX = Ra.x * 4;
+      const targetCamY = Ra.y * 4;
+      camera.position.x += (targetCamX - camera.position.x) * Math.min(1, dt * 4);
+      camera.position.y += (targetCamY - camera.position.y) * Math.min(1, dt * 4);
+      camera.lookAt(0, 0, 0);
+
+      composer.render();
+
+      raycaster.setFromCamera(Ra, camera);
+      const hits = raycaster.intersectObject(hitPlane);
+      if (hits.length > 0) {
+        const hit = hits[0].point;
+        sharedUniforms.uCursor.value.x += (hit.x - sharedUniforms.uCursor.value.x) * Math.min(1, dt * 4);
+        sharedUniforms.uCursor.value.y += (hit.y - sharedUniforms.uCursor.value.y) * Math.min(1, dt * 4);
+
+        if (glowSprite) {
+          const curS = glowSprite.scale.x;
+          const nextS = curS + (Nh - curS) * Math.min(1, dt * 10);
+          glowSprite.scale.set(nextS, nextS, 1);
+          glowSprite.position.x += (hit.x - glowSprite.position.x) * Math.min(1, dt * 6);
+          glowSprite.position.y += (hit.y - glowSprite.position.y) * Math.min(1, dt * 6);
+        }
+      }
+
+      if (cloud) {
+        cloud.rotation.y = Math.sin(t * 0.5) * 0.15;
+        cloud.rotation.z = Math.sin(-t * 0.5) * 0.15;
+      }
+
+      curDotWidth += (Oh - curDotWidth) * Math.min(1, dt * 10);
+      cursorEl.style.width = `${curDotWidth}px`;
+    }
+    animate();
+  </script>
+</body>
+</html>

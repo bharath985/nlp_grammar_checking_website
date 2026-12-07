@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/.nltk_data/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+
+# Netlify
+.netlify/
